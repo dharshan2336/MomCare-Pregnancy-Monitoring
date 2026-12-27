@@ -1,21 +1,37 @@
 # Working Principle
 
-MomCare is designed around a wearable belt module and a separate hub module.
+The supplied MomCare firmware runs across two ESP32 modules: a belt-side sensor unit and a hub-side receiver.
 
-## Proposed system arrangement
+## 1. Belt-side acquisition
 
-1. The belt module carries the AD8232, MAX30102, DS18B20, four FSR402 sensors and MPU6050.
-2. These components are intended to collect the measurements associated with their respective sensing functions.
-3. The hub contains an ESP32, OLED display, buzzer, LED and humidity sensor.
-4. The hub is intended to provide the controller and local display and indication functions.
+At startup, the belt ESP32 configures its ADC inputs, starts the OneWire temperature sensor, initialises the shared I²C bus, and attempts to initialise the MPU6050 and MAX30102. It then connects to the hub's Wi-Fi access point.
 
-## Details still to be confirmed
+During the main loop it:
+- Reads all four FSR analog channels.
+- Reads the AD8232 ECG analog output and checks the two lead-off pins.
+- Requests a DS18B20 temperature conversion.
+- Reads acceleration and gyroscope values when the MPU6050 is detected.
+- Reads MAX30102 red and infrared values when the sensor is detected.
+- Uses the SparkFun beat-detection helper to produce a smoothed BPM estimate when a beat is detected.
 
-The available project information does not yet specify:
-- How readings are transferred from the belt to the hub
-- How sensor signals are processed or combined
-- What conditions trigger the buzzer or LED
-- Which values are shown on the OLED
-- Whether readings are stored or transmitted elsewhere
+Approximately every second, the belt prints a serial summary and, when connected, sends the values to the hub using an HTTP GET request. The loop includes a short delay and retries the Wi-Fi connection periodically if disconnected.
 
-These details should be added only after the design and firmware behaviour are confirmed.
+## 2. Hub reception
+
+The hub starts a Wi-Fi access point named `MomCareHub` and runs an HTTP server on port 80. The belt sends readings to the `/data` endpoint. The handler parses the query parameters and updates the hub's in-memory data structure.
+
+## 3. Display and local indication
+
+The hub refreshes the OLED approximately once per second. It shows belt status, BPM estimate, temperature, four FSR values, ECG/lead-off values, humidity and GPS status.
+
+The hub reads humidity from the DHT11 approximately every three seconds and continuously feeds available GPS UART data to TinyGPSPlus.
+
+The buzzer and LED turn on when the hub has received recent belt data and the lead-off value is 1. If no data has arrived or the latest data is more than five seconds old, that alert condition is suppressed.
+
+## 4. Optional cloud path
+
+The hub sketch contains optional Firebase Realtime Database upload functions, but the compile-time setting is disabled by default. The default setup starts AP-only Wi-Fi, so the cloud path requires additional network configuration and credentials before it can operate.
+
+## Interpretation limits
+
+The firmware does not classify FSR readings as fetal kicks or contractions. It does not calculate SpO₂. Its BPM value is a basic beat-derived estimate; ECG is raw signal data. The system should not be used for clinical decisions.
