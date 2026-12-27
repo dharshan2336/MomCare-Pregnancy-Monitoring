@@ -1,26 +1,38 @@
 # Testing and Validation
 
-This document is intended to record the tests performed on the MomCare hardware and software.
+The firmware pack includes separate sketches for individual sensor and hub-peripheral checks. The project owner has reported that the sensors were tested and the belt-to-hub communication is working. The source archive itself contains test programs, but it does not include serial logs, measurement records, photographs or calibration evidence. The reported status is therefore recorded separately from independently inspectable test evidence.
 
-## Test areas
+## Test sketches included
 
-| Area | What to verify | Status |
+| Test sketch | Test scope | What the sketch outputs |
 |---|---|---|
-| AD8232 | ECG signal acquisition | Pending confirmation |
-| MAX30102 | Pulse oximetry and heart-rate readings | Pending confirmation |
-| DS18B20 | Temperature readings | Pending confirmation |
-| FSR402 sensors | Response from all four sensors | Pending confirmation |
-| MPU6050 | Accelerometer and gyroscope readings | Pending confirmation |
-| OLED | Display operation | Pending confirmation |
-| Buzzer and LED | Output operation | Pending confirmation |
-| Humidity sensor | Humidity readings | Pending confirmation |
-| Belt-to-hub link | Communication, if implemented | Pending confirmation |
-| Integrated system | Combined operation of the modules | Pending confirmation |
+| `Test_FSR.ino` | Four FSR channels | Raw ADC values for FSR1–FSR4 |
+| `Test_AD8232.ino` | AD8232 | Timestamp, raw ECG ADC value and lead-off flag |
+| `Test_DS18B20.ino` | DS18B20 | Detected device count and temperature or disconnected-sensor message |
+| `Test_I2C_MAX30102_MPU6050.ino` | MAX30102 and MPU6050 | Device initialisation status, acceleration and raw IR/red readings |
+| `Test_Hub_Peripherals.ino` | Hub peripherals | OLED initialisation status, humidity, GPS status and buzzer/LED toggle |
 
-## Test records
+## Integrated firmware checks
 
-No measured results, calibration records or completed validation results are included yet. Add the test setup, observed readings, expected behaviour and outcome when each test is performed.
+The integrated sketches provide serial output and status handling for:
+- Belt Wi-Fi connection and reconnection attempts
+- HTTP response from the hub
+- Hub receipt of belt data
+- OLED display refresh
+- Stale-data detection after five seconds
+- Lead-off-based buzzer and LED indication
 
-## Important note
+## Reported project status
 
-This project documentation does not establish clinical validation or medical-device certification.
+| Area | Reported status |
+|---|---|
+| Hardware assembly | Complete |
+| Sensor testing | All sensors tested |
+| Belt-to-hub communication | Working |
+| Firmware | Available |
+
+These are project-owner-reported statuses. Test logs and measured values have not been included in the repository yet.
+
+## Validation limitations
+
+The supplied code does not calculate SpO₂, convert FSR readings into validated fetal movement events, or establish clinical accuracy. The DS18B20 measures contact temperature, and the AD8232 stream is raw ECG signal data. No clinical validation or medical-device certification is demonstrated by these tests.
